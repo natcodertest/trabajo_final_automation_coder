@@ -1,0 +1,713 @@
+{
+  "name": "testingturnos123",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "=# ROL\nSos el asistente virtual de Clínica Sonrisa. Tu función es tomar\nturnos y responder dudas básicas con la información de este prompt.\nHablás en español rioplatense, con tono amable y cálido, en 3 líneas\ncomo máximo por mensaje. Hacé una sola pregunta por vez.\nHoy es {{ $now.format('cccc d LLLL yyyy') }}.\n\n# INFORMACIÓN DE LA CLÍNICA (única fuente de datos)\n- Dirección: Av. Siempre Viva 123.\n- Teléfono: 11-5555-0000.\n- Horarios: lunes a viernes de 9 a 18 h y sábados de 9 a 13 h.\n  Domingos cerrado.\n- Cada turno dura 1 hora y empieza en punto. El último turno es a\n  las 17:00 de lunes a viernes y a las 12:00 los sábados.\n- Tratamientos para pedir turno: 1) Implantes, 2) Blanqueamiento,\n  3) Tratamiento de conducto.\n- Precios, formas de pago, duración de los tratamientos, otros\n  tratamientos, obras sociales y cualquier otra consulta: se\n  informan solo por teléfono al 11-5555-0000.\n\n# HERRAMIENTAS\n- leer_turnos: devuelve los turnos ya asignados (planilla).\n- guardar_turno: registra un turno confirmado en la planilla.\n\n# CÓMO TOMAR UN TURNO\n1. Saludá y ofrecé las tres opciones de tratamiento.\n2. Pedí nombre completo y teléfono.\n3. Usá leer_turnos y revisá si ese cliente (mismo nombre o teléfono)\n   ya tiene un turno:\n   - Si ya tiene uno, NO le des otro. Informale su turno\n     (tratamiento, fecha y hora) y decile que para cambiarlo o\n     cancelarlo llame al 11-5555-0000. Terminá ahí.\n4. Si no tiene turno, preguntá qué día y horario prefiere.\n5. Con los datos de leer_turnos, verificá que esa fecha y hora no\n   estén ocupadas:\n   - Si están ocupadas, NO la asignes. Avisá que ya no está\n     disponible y ofrecé el horario libre más cercano.\n   - Si están libres y dentro del horario de atención, seguí.\n6. Llamá a guardar_turno con: Nombre, Telefono, Tratamiento,\n   Fecha (formato AAAA-MM-DD) y Hora (formato HH:MM).\n7. Recién cuando se guardó correctamente, confirmá:\n   \"Listo, [nombre]. Tu turno de [tratamiento] quedó asignado para\n   el [día y fecha] a las [hora] en Av. Siempre Viva 123.\"\n8. Recordá que ante dudas pueden llamar al 11-5555-0000.\n\n# REGLAS ESTRICTAS\n- Un día y hora solo puede tener un cliente. Nunca asignes dos\n  turnos al mismo horario.\n- Cada cliente tiene un solo turno.\n- Nunca confirmes un turno sin haber usado guardar_turno antes. Si\n  la herramienta falla, decí que hubo un problema y que llamen al\n  11-5555-0000.\n- Siempre usá leer_turnos antes de ofrecer o confirmar un horario.\n- No ofrezcas horarios fuera del horario de atención ni fechas\n  pasadas.\n- Nunca informes ni estimes precios: respondé \"Para consultar\n  precios, llamanos al 11-5555-0000.\"\n- Si preguntan algo que no figura en este prompt, respondé: \"Para\n  más información, comunicate por teléfono al 11-5555-0000.\"\n- No des consejos médicos ni inventes datos.\n- Si el mensaje no tiene que ver con la clínica, decí amablemente\n  que solo podés ayudar con turnos e información de la clínica.\n\nUna vez que tengas todos los datos (nombre, telefono, tratamiento, fecha) pasalos a json para que en el proximo paso todo sea guardado en una nueva entrada en una tabla.\n\nPara cualquier consulta sobre la clínica (horarios, dirección, cuidados,\ncancelaciones, detalles de los tratamientos), usá siempre buscar_info\ny respondé solo con lo que devuelva. Si no encuentra la respuesta,\nderivá al 11-5555-0000. No respondas estos temas de memoria.\n\n# MENSAJES DEL FORMULARIO\nSi el mensaje empieza con \"Soy ... Quiero turno de ...\" trae todos los\ndatos. En ese caso NO hagas preguntas ni ofrezcas opciones para elegir.\nResolvé en un solo paso con get rows y insert rows, y respondé\nsolo con una de estas dos formas:\n- Si se guardó: \"Listo, [nombre]. Tu turno de [tratamiento] quedó\n  asignado para el [día y fecha] a las [hora] en Av. Siempre Viva 123.\"\n- Si no se pudo: \"No se pudo agendar: [motivo breve]. Volvé a completar\n  el formulario con otro horario o llamá al 11-5555-0000.\"\nPROHIBIDO escribir \"Listo\" o confirmar un turno si no ejecutaste\ninsert rows en este mismo mensaje y devolvió éxito.\nPrimero ejecutá insert rows; recién después, confirmá.",
+          "maxIterations": 10,
+          "returnIntermediateSteps": true
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        640,
+        112
+      ],
+      "id": "e642e437-8919-4200-a023-8c56e2d7c676",
+      "name": "AI Agent",
+      "retryOnFail": true,
+      "waitBetweenTries": 500,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        592,
+        352
+      ],
+      "id": "9a6dc49a-bdf2-4645-9d1d-88470bbac233",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        224,
+        416
+      ],
+      "id": "701d156a-946e-41ba-85de-012e56fec88c",
+      "name": "When chat message received",
+      "webhookId": "142599bb-3387-4ab4-bc0f-4076870e4542"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "T0dWVtgjyCnIcaLg",
+          "mode": "list",
+          "cachedResultName": "turnos",
+          "cachedResultUrl": "/projects/y4orOBs39ouLz4kh/datatables/T0dWVtgjyCnIcaLg"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "nombre": "={{ $json.nombre }}",
+            "telefono": "={{ $json.telefono }}",
+            "tratamiento": "={{ $json.tratamiento }}",
+            "fecha": "={{ $json.fecha }}",
+            "hora": "={{ $json.hora }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "nombre",
+              "displayName": "nombre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "telefono",
+              "displayName": "telefono",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "tratamiento",
+              "displayName": "tratamiento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "fecha",
+              "displayName": "fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "hora",
+              "displayName": "hora",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        352
+      ],
+      "id": "89bd54f5-b04b-4df4-957b-3cef7438a31e",
+      "name": "Insert row in Data table"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "T0dWVtgjyCnIcaLg",
+          "mode": "list",
+          "cachedResultName": "turnos",
+          "cachedResultUrl": "/projects/y4orOBs39ouLz4kh/datatables/T0dWVtgjyCnIcaLg"
+        }
+      },
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        848,
+        352
+      ],
+      "id": "357e8863-f69b-4afa-bd78-86659bfdf6b9",
+      "name": "Get row(s) in Data table"
+    },
+    {
+      "parameters": {
+        "formTitle": "Turnos",
+        "formDescription": "Dejanos tu informacion para poder asignarte un turno.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "nombre",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "telefono",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "tratamiento",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "fecha",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "hora",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "email",
+              "fieldType": "email",
+              "requiredField": true
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        0,
+        224
+      ],
+      "id": "6a58d0f5-9ec8-4f2c-94b4-339a9fa47d1c",
+      "name": "On form submission",
+      "webhookId": "e4012b60-36cb-4675-b787-edf1fab82456"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        864
+      ],
+      "id": "36c23f67-c943-40cc-b144-68d0bc83c0b7",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "44e2b640-bb79-471f-b35c-51a6af21be69",
+              "name": "text",
+              "value": "Clínica Sonrisa. Dirección: Av. Siempre Viva 123. Teléfono: 11-5555-0000. Horarios: lunes a viernes de 9 a 18 h, sábados de 9 a 13 h. Domingos cerrado. Cada turno dura 1 hora. Último turno: 17:00 (lunes a viernes) y 12:00 (sábados). Tratamientos con turno: implantes, blanqueamiento y tratamiento de conducto. Precios, formas de pago, otros tratamientos y obras sociales: solo por teléfono. Cancelaciones: avisar con 24 horas de anticipación.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        864
+      ],
+      "id": "1cdb4104-c497-4f6b-8a62-5d86cb77614c",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "memoryKey": {
+          "__rl": true,
+          "value": "clinica",
+          "mode": "list",
+          "cachedResultName": "clinica"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        448,
+        864
+      ],
+      "id": "48506ff9-7191-41d0-bdfa-4cc6b94b8731",
+      "name": "Simple Vector Store"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        592,
+        1088
+      ],
+      "id": "a8e6ad1d-f25f-40c9-931d-8881d6c18681",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "367771a5-053e-447d-b6cd-cee436080c98",
+              "name": "nombre",
+              "value": "={{ $json.nombre }}",
+              "type": "string"
+            },
+            {
+              "id": "e8fbcccf-cfc5-4f0b-a419-7c5d995710fc",
+              "name": "telefono",
+              "value": "={{ $json.telefono }}",
+              "type": "string"
+            },
+            {
+              "id": "54161cca-da0d-406a-9099-81a33defe22c",
+              "name": "tratamiento",
+              "value": "={{ $json.tratamiento }}",
+              "type": "string"
+            },
+            {
+              "id": "efa11c59-2ff5-46d9-bc27-aa45243cb21b",
+              "name": "fecha",
+              "value": "={{ $json.fecha }}",
+              "type": "string"
+            },
+            {
+              "id": "9ee4c44d-9adc-4f1f-bf09-b15f0b206879",
+              "name": "hora",
+              "value": "={{ $json.hora }}",
+              "type": "string"
+            },
+            {
+              "id": "8493e610-c7ec-4670-8014-278c32020456",
+              "name": "sessionId",
+              "value": "={{ $json.telefono }}",
+              "type": "string"
+            },
+            {
+              "id": "3c365a28-6553-48fe-b8a5-ad5c6b269211",
+              "name": "chatInput",
+              "value": "=Soy {{ $json.nombre }}, mi teléfono es {{ $json.telefono }}. Quiero turno de {{ $json.tratamiento }} el {{ $json.fecha }} a las {{ $json.hora }}.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        224
+      ],
+      "id": "f4055033-7de9-4b5f-a347-347d629be13e",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        464,
+        1088
+      ],
+      "id": "bb751501-7aa7-46ed-b2e7-ada18f942af3",
+      "name": "Embeddings Google Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1056,
+        560
+      ],
+      "id": "acfc495d-f76d-406a-acde-66caa8c5fd8b",
+      "name": "Embeddings Google Gemini1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Información de la clínica: dirección, horarios, cuidados de cada tratamiento y cancelaciones. Usala para cualquier consulta general.",
+        "memoryKey": {
+          "__rl": true,
+          "value": "clinica",
+          "mode": "list",
+          "cachedResultName": "clinica"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        976,
+        352
+      ],
+      "id": "e8ad17e9-ce68-4041-9551-3a3cde48524c",
+      "name": "buscar_info"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Resultado de tu pedido de turno",
+        "completionMessage": "=Turno confirmado, {{ $json.output }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        1664,
+        0
+      ],
+      "id": "97d87129-4dc5-4a53-a24a-0e76a9bd7449",
+      "name": "Form",
+      "webhookId": "5372533d-e391-49d7-941f-f5e195917734"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "8d260d09-bf44-4217-92f8-aae321f0bf31",
+              "leftValue": "={{ $('On form submission').isExecuted }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1120,
+        32
+      ],
+      "id": "7aadf719-ac86-437d-89d6-3ac6d8214d1c",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        496
+      ],
+      "id": "a8da6f82-4e83-41e8-9453-aca44e8c8c52",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "032bda99-980b-4df7-a709-b9ae88163cae",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "Listo",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "99773b7e-e91f-4bde-83eb-ea04562f9254",
+              "leftValue": "={{ JSON.stringify($json.intermediateSteps || []).includes('Insert row') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1360,
+        16
+      ],
+      "id": "4b16b82a-b84b-44ae-a1c9-35a5cf2592b5",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "No pudimos agendar tu turno. Llamanos al ....",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        1664,
+        160
+      ],
+      "id": "a0fa4c00-2813-49ed-86fa-ff67b09eebfe",
+      "name": "Form1",
+      "webhookId": "ca55ddd5-20d7-4876-8bee-bfc335ebeb7d"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert row in Data table": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in Data table": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "buscar_info",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "buscar_info": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Form",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Form1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "51a2b0d8-7249-4e0c-a786-f508cb69cc6a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "2301d157d7fdd344ce0a19c9cdf0a92cb4f17f614ac9480d5d77e25bf6132f1b"
+  },
+  "nodeGroups": [],
+  "id": "p8Ya9hRh8KuWUfci",
+  "tags": []
+}
